@@ -209,10 +209,32 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
     )
 }
 
+/** How wide a character of an 11-pixel label is, at most, and how tall a label is. */
+const LABEL_CHARACTER_WIDTH = 6.4
+const LABEL_HEIGHT = 11
+
+/**
+ * The labels that can be drawn without lying on one drawn before them: a scene lists its labels
+ * most important first, so in a small plot the axes and the leaders are kept and the rest wait for room.
+ */
+function clearOfEachOther(labels: Label[], plot: Plot): Label[] {
+    const taken: { left: number; right: number; top: number; bottom: number }[] = []
+    return labels.filter(label => {
+        const width = label.text.length * LABEL_CHARACTER_WIDTH
+        const x = plot.x + label.u * plot.width
+        const left = label.align === 'start' ? x : label.align === 'end' ? x - width : x - width / 2
+        const y = plot.y + label.v * plot.height
+        const box = { left: left - 2, right: left + width + 2, top: y - LABEL_HEIGHT / 2, bottom: y + LABEL_HEIGHT / 2 }
+        if (taken.some(other => box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom)) return false
+        taken.push(box)
+        return true
+    })
+}
+
 function Labels({ labels, plot }: { labels: Label[]; plot: Plot }) {
     return (
         <div className="ks-fade-late pointer-events-none absolute inset-0">
-            {labels.map((label, index) => {
+            {clearOfEachOther(labels, plot).map((label, index) => {
                 const shift = label.align === 'start' ? '0' : label.align === 'end' ? '-100%' : '-50%'
                 const tone = label.tone === 'strong' ? 'text-foreground font-medium' : label.tone === 'accent' ? 'font-medium' : 'text-muted-foreground'
                 const style = { left: plot.x + label.u * plot.width, top: plot.y + label.v * plot.height, transform: `translate(${shift}, -50%)`, color: label.tone === 'accent' ? INK.accent : undefined }
