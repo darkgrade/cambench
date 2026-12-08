@@ -188,7 +188,7 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
                         <section key={item.id} data-step={index} className={`flex px-4 sm:px-8 ${wide ? 'items-center' : 'items-end pb-[5vh]'}`} style={{ minHeight: viewHeight * 1.1 }}>
                             <div
                                 className={`pointer-events-auto w-full transition-[opacity,transform] duration-500 ${index === active ? 'opacity-100' : 'translate-y-4 opacity-25'} ${wide ? '' : 'overflow-y-auto rounded-xl'}`}
-                                style={wide ? { maxWidth: Math.min(CAPTION_WIDTH, size.width * 0.42 - CAPTION_GAP), ...(short ? { maxHeight: viewHeight - 16, overflowY: 'auto' } : {}) } : { maxHeight: viewHeight * 0.46 }}
+                                style={wide ? { maxWidth: size.width * 0.42 < CAPTION_WIDTH + 64 ? size.width * 0.42 - CAPTION_GAP : CAPTION_WIDTH, ...(short ? { maxHeight: viewHeight - 16, overflowY: 'auto' } : {}) } : { maxHeight: viewHeight * 0.46 }}
                             >
                                 <Card className={GLASS}>
                                     <CardContent className="space-y-3">
