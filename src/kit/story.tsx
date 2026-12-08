@@ -39,6 +39,7 @@ export interface Scene extends Frame {
 export interface Space {
     width: number
     height: number
+    /** Whether the plot has room for full names and labels: beside the captions on a wide view, and big enough. A phone on its side sets its points beside them too, in a plot too small for full names. */
     wide: boolean
 }
 
@@ -71,6 +72,8 @@ interface StoryProps {
 }
 
 const CAPTION_WIDTH = 430
+/** How far a caption keeps from the points when the view is too narrow for its full width: the labels at the plot's left edge stay clear of its glass. */
+const CAPTION_GAP = 24
 
 export function Story({ count, palette, steps, tip, onSelect, children }: StoryProps) {
     const scroller = useRef<HTMLDivElement>(null)
@@ -79,13 +82,16 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
     const [size, setSize] = useState({ width: 0, height: 0 })
     const [active, setActive] = useState(0)
     const [hovered, setHovered] = useState<{ index: number; x: number; y: number } | null>(null)
-    const wide = size.width >= 768
+    // Beside its captions on any wide view, a phone's on its side too; over them on an upright one. A short view, a phone's on its side, keeps less room above and below the points.
+    const wide = size.width >= 768 || (size.width > size.height && size.width >= 560)
+    const short = size.height < 420
 
     const plot: Plot = useMemo(() => {
         if (!size.width) return { x: 0, y: 0, width: 1, height: 1 }
         const left = Math.min(CAPTION_WIDTH + 64, size.width * 0.42)
-        return wide ? { x: left + 24, y: 56, width: size.width - left - 84, height: size.height - 120 } : { x: 44, y: 44, width: size.width - 68, height: size.height * 0.46 - 40 }
-    }, [size, wide])
+        const [top, bottom] = short ? [20, 28] : [56, 64]
+        return wide ? { x: left + 24, y: top, width: size.width - left - 84, height: size.height - top - bottom } : { x: 44, y: 44, width: size.width - 68, height: size.height * 0.46 - 40 }
+    }, [size, wide, short])
 
     useEffect(() => {
         const element = scroller.current!
@@ -120,7 +126,7 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
     }, [steps.length])
 
     const step = steps[Math.min(active, steps.length - 1)]
-    const scene = useMemo(() => (count && size.width ? step.scene({ width: plot.width, height: plot.height, wide }) : null), [count, step, plot, wide, size.width])
+    const scene = useMemo(() => (count && size.width ? step.scene({ width: plot.width, height: plot.height, wide: wide && plot.width >= 420 && plot.height >= 300 }) : null), [count, step, plot, wide, size.width])
 
     useEffect(() => {
         const field = points.current
@@ -182,7 +188,7 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
                         <section key={item.id} data-step={index} className={`flex px-4 sm:px-8 ${wide ? 'items-center' : 'items-end pb-[5vh]'}`} style={{ minHeight: viewHeight * 1.1 }}>
                             <div
                                 className={`pointer-events-auto w-full transition-[opacity,transform] duration-500 ${index === active ? 'opacity-100' : 'translate-y-4 opacity-25'} ${wide ? '' : 'overflow-y-auto rounded-xl'}`}
-                                style={wide ? { maxWidth: CAPTION_WIDTH } : { maxHeight: viewHeight * 0.46 }}
+                                style={wide ? { maxWidth: Math.min(CAPTION_WIDTH, size.width * 0.42 - CAPTION_GAP), ...(short ? { maxHeight: viewHeight - 16, overflowY: 'auto' } : {}) } : { maxHeight: viewHeight * 0.46 }}
                             >
                                 <Card className={GLASS}>
                                     <CardContent className="space-y-3">

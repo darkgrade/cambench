@@ -63,14 +63,15 @@ interface ShellProps {
 export function Shell({ bench, tabs, tab, onTab, children }: ShellProps) {
     return (
         <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
-            <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pt-3 pb-2 sm:px-8 sm:pt-5 sm:pb-3">
+            {/* on a phone on its side the name and the views share one row, and the tagline is left out, so the view keeps its height */}
+            <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 px-4 pt-3 pb-2 sm:px-8 sm:pt-5 sm:pb-3 [@media(max-height:500px)]:flex-nowrap [@media(max-height:500px)]:items-center [@media(max-height:500px)]:pt-2 [@media(max-height:500px)]:pb-1">
                 <div className="min-w-0">
                     <h1>
                         <a href={bench.path} className={`${TYPE.title} hover:underline`}>
                             {bench.name}
                         </a>
                     </h1>
-                    <p className="text-sm text-muted-foreground">{bench.tagline}</p>
+                    <p className="text-sm text-muted-foreground [@media(max-height:500px)]:hidden">{bench.tagline}</p>
                 </div>
                 <nav className="flex max-w-full items-center gap-2 overflow-x-auto [scrollbar-width:none]" aria-label="Views">
                     <Tabs value={tab} onValueChange={value => onTab(String(value))}>
@@ -85,7 +86,7 @@ export function Shell({ bench, tabs, tab, onTab, children }: ShellProps) {
                 </nav>
             </header>
             <main className="relative min-h-0 flex-1">{children}</main>
-            <footer className="px-4 py-2 sm:px-8">
+            <footer className="px-4 py-2 sm:px-8 [@media(max-height:500px)]:py-1">
                 <span className="ks-byline">
                     <a href="https://darkgrade.com/">By Darkgrade</a>
                     {' · '}
