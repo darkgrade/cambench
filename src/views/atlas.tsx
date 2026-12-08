@@ -153,8 +153,9 @@ export default function AtlasView(_: ViewProps) {
     const hoveredPlace = hovered && placed?.places.get(hovered.slug)
     const lacking = horizontal.id === vertical.id ? horizontal.lacking : `${horizontal.lacking} or ${vertical.lacking}`
 
+    // The chart fills what the choices leave; on a phone on its side that is a strip, so there the whole view scrolls and the chart keeps the height of the view.
     return (
-        <div className="flex h-full flex-col" style={{ background: INK.background }}>
+        <div className="flex h-full flex-col [@media(max-height:500px)]:overflow-y-auto" style={{ background: INK.background }}>
             <div className="flex flex-col gap-1.5 px-4 pt-1 pb-2 sm:px-8">
                 <div className="flex flex-col gap-x-8 gap-y-1.5 xl:flex-row">
                     <Choice label="Across" value={across} options={AXES} onChange={setAcross} />
@@ -162,7 +163,7 @@ export default function AtlasView(_: ViewProps) {
                 </div>
                 <Choice label="Maker" value={brand} options={[{ id: 'all', label: 'All' }, ...BRANDS.map(name => ({ id: name, label: name }))]} onChange={setBrand} />
             </div>
-            <div ref={frame} className="relative min-h-0 flex-1 overflow-hidden" onPointerLeave={() => setPointed(null)}>
+            <div ref={frame} className="relative min-h-0 flex-1 overflow-hidden [@media(max-height:500px)]:min-h-full [@media(max-height:500px)]:flex-none" onPointerLeave={() => setPointed(null)}>
                 {placed && (
                     <svg className="pointer-events-none absolute inset-0 size-full">
                         {placed.scaleX.ticks.map(tick => (
