@@ -39,6 +39,7 @@ export interface Scene extends Frame {
 export interface Space {
     width: number
     height: number
+    /** Whether the plot has room for full names and labels: beside the captions on a wide view, and big enough. A phone on its side sets its points beside them too, in a plot too small for full names. */
     wide: boolean
 }
 
@@ -71,6 +72,8 @@ interface StoryProps {
 }
 
 const CAPTION_WIDTH = 430
+/** How far a caption keeps from the points when the view is too narrow for its full width: the labels at the plot's left edge stay clear of its glass. */
+const CAPTION_GAP = 24
 
 export function Story({ count, palette, steps, tip, onSelect, children }: StoryProps) {
     const scroller = useRef<HTMLDivElement>(null)
@@ -79,13 +82,16 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
     const [size, setSize] = useState({ width: 0, height: 0 })
     const [active, setActive] = useState(0)
     const [hovered, setHovered] = useState<{ index: number; x: number; y: number } | null>(null)
-    const wide = size.width >= 768
+    // Beside its captions on any wide view, a phone's on its side too; over them on an upright one. A short view, a phone's on its side, keeps less room above and below the points.
+    const wide = size.width >= 768 || (size.width > size.height && size.width >= 560)
+    const short = size.height < 420
 
     const plot: Plot = useMemo(() => {
         if (!size.width) return { x: 0, y: 0, width: 1, height: 1 }
         const left = Math.min(CAPTION_WIDTH + 64, size.width * 0.42)
-        return wide ? { x: left + 24, y: 56, width: size.width - left - 84, height: size.height - 120 } : { x: 44, y: 44, width: size.width - 68, height: size.height * 0.46 - 40 }
-    }, [size, wide])
+        const [top, bottom] = short ? [20, 28] : [56, 64]
+        return wide ? { x: left + 24, y: top, width: size.width - left - 84, height: size.height - top - bottom } : { x: 44, y: 44, width: size.width - 68, height: size.height * 0.46 - 40 }
+    }, [size, wide, short])
 
     useEffect(() => {
         const element = scroller.current!
@@ -120,7 +126,7 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
     }, [steps.length])
 
     const step = steps[Math.min(active, steps.length - 1)]
-    const scene = useMemo(() => (count && size.width ? step.scene({ width: plot.width, height: plot.height, wide }) : null), [count, step, plot, wide, size.width])
+    const scene = useMemo(() => (count && size.width ? step.scene({ width: plot.width, height: plot.height, wide: wide && plot.width >= 420 && plot.height >= 300 }) : null), [count, step, plot, wide, size.width])
 
     useEffect(() => {
         const field = points.current
@@ -182,7 +188,7 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
                         <section key={item.id} data-step={index} className={`flex px-4 sm:px-8 ${wide ? 'items-center' : 'items-end pb-[5vh]'}`} style={{ minHeight: viewHeight * 1.1 }}>
                             <div
                                 className={`pointer-events-auto w-full transition-[opacity,transform] duration-500 ${index === active ? 'opacity-100' : 'translate-y-4 opacity-25'} ${wide ? '' : 'overflow-y-auto rounded-xl'}`}
-                                style={wide ? { maxWidth: CAPTION_WIDTH } : { maxHeight: viewHeight * 0.46 }}
+                                style={wide ? { maxWidth: size.width * 0.42 < CAPTION_WIDTH + 64 ? size.width * 0.42 - CAPTION_GAP : CAPTION_WIDTH, ...(short ? { maxHeight: viewHeight - 16, overflowY: 'auto' } : {}) } : { maxHeight: viewHeight * 0.46 }}
                             >
                                 <Card className={GLASS}>
                                     <CardContent className="space-y-3">
@@ -203,10 +209,32 @@ export function Story({ count, palette, steps, tip, onSelect, children }: StoryP
     )
 }
 
+/** How wide a character of an 11-pixel label is, at most, and how tall a label is. */
+const LABEL_CHARACTER_WIDTH = 6.4
+const LABEL_HEIGHT = 11
+
+/**
+ * The labels that can be drawn without lying on one drawn before them: a scene lists its labels
+ * most important first, so in a small plot the axes and the leaders are kept and the rest wait for room.
+ */
+function clearOfEachOther(labels: Label[], plot: Plot): Label[] {
+    const taken: { left: number; right: number; top: number; bottom: number }[] = []
+    return labels.filter(label => {
+        const width = label.text.length * LABEL_CHARACTER_WIDTH
+        const x = plot.x + label.u * plot.width
+        const left = label.align === 'start' ? x : label.align === 'end' ? x - width : x - width / 2
+        const y = plot.y + label.v * plot.height
+        const box = { left: left - 2, right: left + width + 2, top: y - LABEL_HEIGHT / 2, bottom: y + LABEL_HEIGHT / 2 }
+        if (taken.some(other => box.left < other.right && other.left < box.right && box.top < other.bottom && other.top < box.bottom)) return false
+        taken.push(box)
+        return true
+    })
+}
+
 function Labels({ labels, plot }: { labels: Label[]; plot: Plot }) {
     return (
         <div className="ks-fade-late pointer-events-none absolute inset-0">
-            {labels.map((label, index) => {
+            {clearOfEachOther(labels, plot).map((label, index) => {
                 const shift = label.align === 'start' ? '0' : label.align === 'end' ? '-100%' : '-50%'
                 const tone = label.tone === 'strong' ? 'text-foreground font-medium' : label.tone === 'accent' ? 'font-medium' : 'text-muted-foreground'
                 const style = { left: plot.x + label.u * plot.width, top: plot.y + label.v * plot.height, transform: `translate(${shift}, -50%)`, color: label.tone === 'accent' ? INK.accent : undefined }

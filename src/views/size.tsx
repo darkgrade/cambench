@@ -134,11 +134,11 @@ export default function SizeView(_: ViewProps) {
 
     return (
         <div ref={frame} className="h-full overflow-y-auto" style={{ background: INK.background }}>
-            <div className="flex flex-col gap-4 py-4">
+            <div className="flex flex-col gap-4 py-4 [@media(max-height:500px)]:gap-2 [@media(max-height:500px)]:py-2">
                 <div className="flex flex-wrap items-end justify-between gap-3 px-4 sm:px-8">
                     <div>
                         <h2 className={TYPE.title}>Every body, at one scale</h2>
-                        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">Each camera is drawn as wide as its sources agree it is, standing on one line. Scroll sideways; pick a camera to see its sensor below.</p>
+                        <p className="mt-1 max-w-2xl text-sm text-muted-foreground [@media(max-height:500px)]:hidden">Each camera is drawn as wide as its sources agree it is, standing on one line. Scroll sideways; pick a camera to see its sensor below.</p>
                     </div>
                     <Tabs value={sort} onValueChange={value => setSort(String(value))}>
                         <TabsList aria-label="Order">
